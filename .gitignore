@@ -7,12 +7,13 @@ build-tsan/
 *.so
 *.d
 
-# Binaries
-atlas_node
-atlas_router
-atlas_cli
-atlas_bench
-test_*
+# Binaries (root-level only; do not ignore tests/*.cpp or tests/*.hpp)
+/atlas_node
+/atlas_router
+/atlas_cli
+/atlas_bench
+/test_*
+!tests/
 
 # Runtime data & logs
 data/
