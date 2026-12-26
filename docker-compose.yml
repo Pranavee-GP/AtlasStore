@@ -1,0 +1,48 @@
+services:
+  node1:
+    build: .
+    command: ["atlas_node", "--id", "node1", "--host", "0.0.0.0", "--port", "7001", "--data", "/data/node1", "--sync", "batch"]
+    ports:
+      - "7001:7001"
+    volumes:
+      - atlas_node1:/data/node1
+
+  node2:
+    build: .
+    command: ["atlas_node", "--id", "node2", "--host", "0.0.0.0", "--port", "7002", "--data", "/data/node2", "--sync", "batch"]
+    ports:
+      - "7002:7002"
+    volumes:
+      - atlas_node2:/data/node2
+
+  node3:
+    build: .
+    command: ["atlas_node", "--id", "node3", "--host", "0.0.0.0", "--port", "7003", "--data", "/data/node3", "--sync", "batch"]
+    ports:
+      - "7003:7003"
+    volumes:
+      - atlas_node3:/data/node3
+
+  router:
+    build: .
+    depends_on:
+      - node1
+      - node2
+      - node3
+    command:
+      [
+        "atlas_router",
+        "--host", "0.0.0.0",
+        "--port", "7000",
+        "--nodes", "node1=node1:7001,node2=node2:7002,node3=node3:7003",
+        "--rf", "3",
+        "--w", "2",
+        "--r", "2"
+      ]
+    ports:
+      - "7000:7000"
+
+volumes:
+  atlas_node1:
+  atlas_node2:
+  atlas_node3:

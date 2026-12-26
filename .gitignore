@@ -1,0 +1,28 @@
+# Build artifacts
+build/
+build-asan/
+build-tsan/
+*.o
+*.a
+*.so
+*.d
+
+# Binaries
+atlas_node
+atlas_router
+atlas_cli
+atlas_bench
+test_*
+
+# Runtime data & logs
+data/
+*.wal
+*.sst
+*.log
+*.tmp
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
