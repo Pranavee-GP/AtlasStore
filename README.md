@@ -128,3 +128,4 @@ Measured on Ubuntu 24.04.5 LTS (WSL2, Linux 6.18, 8 vCPUs), GCC 13.3.0 `-O2`:
 - [Operating Systems & Concurrency](docs/CONCURRENCY.md)
 - [Distributed Systems & Consistency Semantics](docs/DISTRIBUTED_SYSTEMS.md)
 - [Wire Protocol & CLI Reference](docs/API_PROTOCOL.md)
+- [Video Walkthrough Script (Problem → Solution) & Modulated Voiceover](docs/VIDEO_SCRIPT.md) ([MP3 Audio](docs/media/atlasstore_voiceover.mp3))
