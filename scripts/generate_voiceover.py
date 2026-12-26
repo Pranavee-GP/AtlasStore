@@ -12,6 +12,7 @@ Requirements:
 """
 
 import asyncio
+import json
 import os
 import shutil
 import subprocess
@@ -134,22 +135,40 @@ async def synth_segment(text: str, rate: str, pitch: str, out_mp3: Path) -> None
     raise RuntimeError(f"TTS synthesis failed after retries: {last_err}")
 
 
-async def build_voiceover(output_path: Path) -> None:
+def probe_duration(media_path: Path) -> float:
+    cmd = [
+        "ffprobe",
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "default=noprint_wrappers=1:nokey=1",
+        str(media_path),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    return float(res.stdout.strip())
+
+
+async def build_voiceover(output_path: Path, timings_path: Path | None = None) -> list[dict]:
     if not shutil.which("ffmpeg"):
         raise RuntimeError("ffmpeg not found on PATH")
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    segment_timings: list[dict] = []
 
     with tempfile.TemporaryDirectory(prefix="atlas_tts_") as tmp:
         tmp_dir = Path(tmp)
         trimmed_wavs: list[Path] = []
+        cursor = 0.0
+        crossfade_s = 0.025
 
-        for seg_id, rate, pitch, text in SEGMENTS:
+        for idx, (seg_id, rate, pitch, text) in enumerate(SEGMENTS):
             raw_mp3 = tmp_dir / f"{seg_id}_raw.mp3"
             trim_wav = tmp_dir / f"{seg_id}_trim.wav"
             print(f"[TTS] Synthesizing {seg_id} (rate={rate}, pitch={pitch})...")
             await synth_segment(text, rate, pitch, raw_mp3)
-            await asyncio.sleep(0.6)
+            await asyncio.sleep(0.5)
 
             # Trim leading/trailing silence and tighten any internal pauses > 0.14s so flow is continuous with zero dead air
             af = (
@@ -161,6 +180,13 @@ async def build_voiceover(output_path: Path) -> None:
                 "areverse"
             )
             run_ffmpeg(["-i", str(raw_mp3), "-ac", "1", "-ar", "48000", "-af", af, str(trim_wav)])
+            dur = probe_duration(trim_wav)
+            start_t = cursor if idx == 0 else max(0.0, cursor - crossfade_s)
+            end_t = start_t + dur
+            segment_timings.append(
+                {"id": seg_id, "start": round(start_t, 3), "end": round(end_t, 3), "duration": round(dur, 3)}
+            )
+            cursor = end_t
             trimmed_wavs.append(trim_wav)
 
         # Stitch all segments with seamless 25ms crossfades (zero clicks, zero gaps)
@@ -203,6 +229,15 @@ async def build_voiceover(output_path: Path) -> None:
             ]
         )
 
+    total_dur = probe_duration(output_path)
+    if segment_timings:
+        segment_timings[-1]["end"] = round(total_dur, 3)
+        segment_timings[-1]["duration"] = round(total_dur - segment_timings[-1]["start"], 3)
+
+    if timings_path is not None:
+        timings_path.parent.mkdir(parents=True, exist_ok=True)
+        timings_path.write_text(json.dumps({"total_duration": round(total_dur, 3), "segments": segment_timings}, indent=2), encoding="utf-8")
+
     # Verify duration and silence gaps with FFmpeg silencedetect
     probe = subprocess.run(
         [
@@ -221,17 +256,19 @@ async def build_voiceover(output_path: Path) -> None:
     )
     silence_lines = [ln for ln in probe.stderr.splitlines() if "silence_" in ln or "Duration:" in ln]
     size_kb = output_path.stat().st_size / 1024.0
-    print(f"\n[OK] Wrote {output_path} ({size_kb:.1f} KiB)")
+    print(f"\n[OK] Wrote {output_path} ({size_kb:.1f} KiB, {total_dur:.2f}s)")
     for ln in silence_lines:
         print("  ", ln.strip())
+    return segment_timings
 
 
 def main() -> int:
     root = Path(__file__).resolve().parent.parent
     out = root / "docs" / "media" / "atlasstore_voiceover.mp3"
+    timings = root / "docs" / "media" / "voiceover_timings.json"
     if len(sys.argv) > 1:
         out = Path(sys.argv[1])
-    asyncio.run(build_voiceover(out))
+    asyncio.run(build_voiceover(out, timings))
     return 0
 
 

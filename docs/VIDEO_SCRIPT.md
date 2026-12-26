@@ -2,8 +2,9 @@
 
 This document provides the complete **Problem → Solution** explanation, the gapless modulated voiceover script, and the live terminal demo commands for presenting **AtlasStore**.
 
-- **Generated Voiceover Audio:** [`docs/media/atlasstore_voiceover.mp3`](media/atlasstore_voiceover.mp3) (modulated Azure Neural narration via `edge-tts`, silence-trimmed and broadcast-normalized via FFmpeg so there are no dead-air gaps)
-- **Reproducible Generator:** [`scripts/generate_voiceover.py`](../scripts/generate_voiceover.py)
+- **Full 1080p Walkthrough Video (MP4):** [`docs/media/atlasstore_walkthrough.mp4`](media/atlasstore_walkthrough.mp4) (1920×1080 @ 30fps H.264/AAC, 12 synchronized technical slides + gapless modulated voiceover)
+- **Standalone Voiceover Audio (MP3):** [`docs/media/atlasstore_voiceover.mp3`](media/atlasstore_voiceover.mp3) (modulated Azure Neural narration via `edge-tts`, silence-trimmed and broadcast-normalized via FFmpeg so there are no dead-air gaps)
+- **Reproducible Generators:** [`scripts/generate_video.py`](../scripts/generate_video.py) and [`scripts/generate_voiceover.py`](../scripts/generate_voiceover.py)
 
 ---
 
